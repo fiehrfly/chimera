@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/pre-install-hook.sh",
+            "description": "Chimera pre-install gate: routes /plugin install attempts through review first",
+            "id": "chimera:pre-install"
+          }
+        ]
+      }
+    ]
+  }
+}

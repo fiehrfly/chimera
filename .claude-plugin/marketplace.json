@@ -1,0 +1,40 @@
+{
+  "name": "chimera",
+  "owner": {
+    "name": "fiehrfly",
+    "url": "https://github.com/fiehrfly"
+  },
+  "metadata": {
+    "description": "Pre-install gate for Claude Code plugins and skills. Audits the current stack, detects overlap with the candidate, and decides REJECT, CHIMERA-MERGE (combine into one best-of-both skill), or FULLY-INTEGRATE per skill. Never installs wholesale."
+  },
+  "plugins": [
+    {
+      "name": "chimera",
+      "source": "./",
+      "description": "The skill-stack curator. Stops you from accidentally installing 228 skills you don't need.",
+      "version": "0.1.0",
+      "author": {
+        "name": "fiehrfly",
+        "url": "https://github.com/fiehrfly"
+      },
+      "homepage": "https://github.com/fiehrfly/chimera",
+      "repository": "https://github.com/fiehrfly/chimera",
+      "license": "MIT",
+      "keywords": [
+        "skill-management",
+        "plugin-curator",
+        "audit",
+        "deduplication",
+        "chimera",
+        "non-coder-friendly"
+      ],
+      "category": "workflow",
+      "tags": [
+        "skill-management",
+        "audit",
+        "curation"
+      ],
+      "strict": false
+    }
+  ]
+}

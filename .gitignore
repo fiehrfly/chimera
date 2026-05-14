@@ -1,0 +1,19 @@
+# Backups created during local edits
+*.bak
+*.bak.*
+
+# Local audit log entries containing personal paths
+# (the public starter audit-log.md is committed; runtime additions are local)
+skills/chimera/audit-log.local.md
+
+# Manifest cache from fetch-candidate.sh
+/tmp/chimera-candidate-*.json
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor configs
+.idea/
+.vscode/
+*.swp

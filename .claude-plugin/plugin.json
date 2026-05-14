@@ -1,0 +1,32 @@
+{
+  "name": "chimera",
+  "version": "0.1.0",
+  "description": "Pre-install gate for Claude Code plugins and skills. Audits, decides REJECT/CHIMERA-MERGE/FULLY-INTEGRATE per skill, builds best-of-both chimeras when overlapping. Designed for both coders and non-coders.",
+  "author": {
+    "name": "fiehrfly",
+    "url": "https://github.com/fiehrfly"
+  },
+  "homepage": "https://github.com/fiehrfly/chimera",
+  "repository": "https://github.com/fiehrfly/chimera",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "skill-management",
+    "plugin-curator",
+    "audit",
+    "deduplication",
+    "chimera",
+    "non-coder-friendly"
+  ],
+  "mcpServers": {},
+  "skills": [
+    "./skills/chimera/",
+    "./chimera-skills/"
+  ],
+  "commands": [
+    "./commands/"
+  ],
+  "hooks": [
+    "./hooks/hooks.json"
+  ]
+}
