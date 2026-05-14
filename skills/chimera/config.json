@@ -1,0 +1,41 @@
+{
+  "version": "0.2.0",
+  "external_sources": {
+    "github_enabled": true,
+    "reddit_enabled": false,
+    "reddit_subreddits": [
+      "ClaudeAI",
+      "Anthropic",
+      "LocalLLaMA"
+    ],
+    "web_enabled": false
+  },
+  "project_context": {
+    "enabled": true,
+    "scope": "auto-on-each-review",
+    "scan_paths": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "GEMINI.md",
+      ".cursorrules",
+      "package.json",
+      "pyproject.toml",
+      "Cargo.toml",
+      "go.mod",
+      "pubspec.yaml",
+      "Gemfile",
+      "Dockerfile"
+    ]
+  },
+  "triggers": {
+    "trigger_on_plugin_install": true,
+    "trigger_on_skill_install": true,
+    "trigger_on_clones": true,
+    "ambiguous_clone_behavior": "ask"
+  },
+  "cache": {
+    "reputation_ttl_minutes": 1440,
+    "project_context_ttl_minutes": 60
+  },
+  "wizard_completed": false
+}

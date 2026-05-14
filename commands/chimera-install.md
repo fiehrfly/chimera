@@ -7,7 +7,8 @@ Invoke the `chimera` skill in install mode for: $ARGUMENTS
 The argument is a GitHub repo URL or plugin name.
 
 Procedure:
-1. If `/chimera-review` was already run in this session for the same argument, reuse the audit report; otherwise run the full review pipeline first.
+1. **First-run check**: if `~/.claude/skills/chimera/config.json` is missing or `wizard_completed` is false, route to `/chimera-config setup` first.
+2. If `/chimera-review` was already run in this session for the same argument, reuse the audit report; otherwise run the full review pipeline first (which now includes project-context and reputation layers per v0.2.0).
 2. Show the user a single AskUserQuestion with the proposed counts (e.g. "Skip 30, merge into 3 chimeras, add 10 new — proceed?") and choices: "Apply all", "Apply only chimeras + integrate", "Apply only chimeras", "Cancel".
 3. Based on the answer:
    - For each REJECT decision: append entry to `~/.claude/skills/chimera/audit-log.md`

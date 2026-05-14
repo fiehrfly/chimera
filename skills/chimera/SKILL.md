@@ -1,6 +1,6 @@
 ---
 name: chimera
-description: Use BEFORE installing any Claude Code plugin, skill, marketplace, or extension - including any "/plugin install" command, "install <plugin/skill>", "add <plugin>", "should I install X", "is this plugin worth it", "evaluate this plugin", "what overlaps with X", "audit my skills", or "clean up my plugins". Mandatory pre-install gate that audits the current skill stack, detects overlap with the candidate, and decides REJECT, CHIMERA-MERGE (combine with existing into one skill), or FULLY-INTEGRATE per skill. Never installs wholesale. Designed for both coders and non-coders. Slash commands /chimera-install, /chimera-audit, /chimera-review, /chimera-merge, /chimera-reject.
+description: Use BEFORE any operation that introduces skills/plugin code — "/plugin install", "/plugin marketplace add", "install <plugin/skill>", "add <plugin>", "should I install X", "git clone <repo>", "gh repo clone", "gh repo fork", "install this skill", direct cp/mv into ~/.claude/skills/, downloading github archives. Also fires on "evaluate this plugin", "what overlaps with X", "audit my skills", "clean up my plugins". Configuration triggers: "turn off Reddit search", "stop checking GitHub", "let chimera search the web", "what are my chimera settings", "/chimera-config", "set up chimera". Mandatory pre-install gate that audits the current skill stack, optionally pulls external community signal (GitHub stars/forks, Reddit, web), reads the current project context (CLAUDE.md/AGENTS.md/package.json), and decides REJECT, CHIMERA-MERGE, or FULLY-INTEGRATE per candidate skill. Never installs wholesale. Smart suppression: ignores cloning unrelated repos like the linux kernel. Designed for both coders and non-coders. Slash commands /chimera-install, /chimera-audit, /chimera-review, /chimera-merge, /chimera-reject, /chimera-config.
 ---
 
 # Chimera — the skill-stack curator
@@ -16,6 +16,102 @@ Chimera prevents skill sprawl by gating every new install through three decision
 - **Ask before applying**: list the proposed decisions, then use AskUserQuestion to confirm before any file is written or any plugin enabled.
 - **Reversible**: every operation has a corresponding undo. Audit logs and backups are written before mutations.
 - **Reference, don't duplicate**: when reading existing skills (e.g. `skill-optimizer`), borrow patterns; do not copy SKILL.md content into chimera files.
+
+## External grounding layer (v0.2.0)
+
+Before scoring a candidate, chimera optionally enriches the decision with external community signal. Three sources, all with separate toggles:
+
+| Source | Default | What it adds |
+|---|---|---|
+| GitHub | **on** | Stars, forks, last-pushed, contributors count, archived flag, license |
+| Reddit | off (opt-in) | Recent post titles + scores from configured subreddits (default: r/ClaudeAI, r/Anthropic, r/LocalLLaMA) |
+| Web search | off (opt-in) | General web mentions of the plugin name |
+
+Toggle via `/chimera-config <source>=on|off` or natural language ("turn off Reddit search", "let chimera check the web"). Read with `/chimera-config` (no args).
+
+These signals feed the existing **ROBUSTNESS** axis — they don't introduce new axes. A candidate gets a +1 robustness boost for high stars + recent activity + positive Reddit sentiment, or a -1 penalty for archived/abandoned/negative-community-signal.
+
+Implementation: `scripts/fetch-reputation.sh <owner/repo>` — cached 24h to `cache/reputation-<slug>.json`.
+
+## Project context layer (v0.2.0)
+
+Before scoring a candidate, chimera scans the current working directory for AI-config and tech-stack files, so it can bias decisions toward the user's actual project.
+
+Default scan paths (configurable):
+- AI config: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.codex/config.toml`
+- Tech stack manifests: `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `pubspec.yaml`, `Gemfile`, `Dockerfile`, `*.csproj`, `pom.xml`, `build.gradle`, `CMakeLists.txt`, `composer.json`
+- Monorepo signals: `pnpm-workspace.yaml`, `nx.json`, `lerna.json`, `turbo.json`
+- Claude plugin signals: `.claude-plugin/`, `skills/SKILL.md`
+
+Default ON (local-only, no network, no privacy concern). Disable via `/chimera-config project_context=off` or "stop scanning my project".
+
+These signals feed the existing **USEFULNESS** axis: a TypeScript-specific skill scores higher if the project is TypeScript, lower if Python, near zero if there's no tech-stack signal at all.
+
+Implementation: `scripts/fetch-project-context.sh [path]` — cached 60min to `cache/project-context-<sha>.json`.
+
+## Setup wizard (v0.2.0)
+
+If `~/.claude/skills/chimera/config.json` is missing OR `wizard_completed: false`, fire the setup wizard via AskUserQuestion. Asks 4 things, then writes config + sets `wizard_completed: true`:
+
+1. Allow chimera to check **GitHub** for plugin stars/forks/recency? (Recommended on)
+2. Allow chimera to check **Reddit** for plugin discussions? (Off by default)
+3. Allow chimera to do general **web searches** for plugin reviews? (Off by default)
+4. Should chimera intercept **`git clone` and `gh repo clone`** too, or only `/plugin install`? (Recommended: intercept clones with smart suppression)
+
+Re-run anytime via `/chimera-config setup` or "set up chimera again".
+
+## Configuration (v0.2.0)
+
+State lives in `~/.claude/skills/chimera/config.json`. Read with `read-config.sh`, write with `write-config.sh`. Two surfaces for users:
+
+### Slash command `/chimera-config`
+
+```
+/chimera-config                       # show current state in plain English
+/chimera-config setup                 # re-run the first-run wizard
+/chimera-config github=on             # toggle GitHub
+/chimera-config reddit=off            # toggle Reddit
+/chimera-config web=on                # toggle web search
+/chimera-config project_context=off   # disable project scan
+/chimera-config trigger_on_clones=off # don't intercept git clone
+/chimera-config ambiguous_clone_behavior=never   # never ask on unclear clones
+/chimera-config reddit_subs=ClaudeAI,LocalLLaMA  # update subreddit list
+```
+
+### Natural language
+
+Chimera fires on toggle phrases like:
+- "turn off Reddit search" / "stop checking Reddit"
+- "let chimera search the web" / "enable web search for chimera"
+- "stop scanning my project" / "disable project context"
+- "what are my chimera settings"
+
+When fired, identifies the toggle, calls `write-config.sh`, confirms in plain English.
+
+## Trigger surface (v0.2.0 expanded)
+
+Chimera + the `UserPromptSubmit` hook fire on EVERY operation that could introduce skills/plugin code into the user's environment, not just `/plugin install`. Categories:
+
+**Plugin/skill installation:** `/plugin install`, `/plugin marketplace add`, "install <plugin>", "add <plugin>", "should I install X"
+
+**Skill installation (direct):** "install this skill", "drop this in `~/.claude/skills/`", `cp/mv/ln -s` into `~/.claude/skills/`, "save this SKILL.md to my skills"
+
+**Repo duplication:** `git clone`, `gh repo clone`, `gh repo fork`, "clone this repo", "fork this repo", "let me grab a copy", `curl -L github.com/.../archive/...`, `wget` of github archives
+
+**Smart suppression — silent no-op when:**
+- The URL/repo is clearly unrelated to Claude (no `claude`/`skill`/`plugin`/`marketplace.json` signals, no `SKILL.md` files in the repo)
+- Examples that should be silent: `git clone https://github.com/torvalds/linux`, `git clone https://github.com/kubernetes/kubernetes`
+
+**Ask-the-user when ambiguous** (per `ambiguous_clone_behavior` config; default "ask"):
+- The repo isn't obviously Claude-related but isn't obviously unrelated either
+- Use AskUserQuestion: "This looks like it might be a Claude Code skill/plugin repo. Want chimera to review it before you use it?"
+
+**Clone-aware review flow:**
+1. Hook fires → chimera SKILL.md activates
+2. Sniff the URL: does it contain `claude`, `skill`, `plugin`?
+3. If clearly Claude-related → run `/chimera-review <owner/repo>` immediately
+4. If clearly unrelated → silent, no user-visible noise
+5. If ambiguous → AskUserQuestion, then route based on answer
 
 ## The three decisions
 

@@ -26,8 +26,9 @@ except Exception:
     print('')
 ")
 
-# Patterns that indicate an install attempt
-PATTERNS='(\/plugin (install|marketplace add)|^install +[a-zA-Z0-9_/.@-]+|^add +(plugin|skill|marketplace)|should I install|is .+ worth installing)'
+# Patterns that indicate any operation that introduces skills/plugin code into the user's env.
+# Universal trigger; chimera SKILL.md decides what to do based on URL/path signals.
+PATTERNS='(\/plugin (install|marketplace add)|^install +[a-zA-Z0-9_/.@-]+|^add +(plugin|skill|marketplace)|should I install|is .+ worth installing|git +clone +|gh +repo +(clone|fork) +|install +this +skill|drop +.+ +in +(~/)?\.claude/skills|cp +.+ +(~/)?\.claude/skills|mv +.+ +(~/)?\.claude/skills|ln +-s +.+ +(~/)?\.claude/skills|clone +this +(repo|repository)|fork +this +(repo|repository)|let me grab a copy|save .+ to my skills|github\.com/.+/(archive|tarball|zipball)/)'
 
 if echo "$PROMPT" | grep -iqE "$PATTERNS"; then
   cat <<'EOF'

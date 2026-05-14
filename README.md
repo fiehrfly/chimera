@@ -6,6 +6,80 @@ For coders and non-coders. Works with any Claude Code plugin or skill marketplac
 
 ---
 
+## What's new in v0.2.0
+
+- **External grounding**: chimera can now check GitHub stars/forks/recency for any candidate plugin (default on, no auth). Optional Reddit and web search behind opt-in toggles.
+- **Project context**: chimera scans your current working directory for `CLAUDE.md`, `AGENTS.md`, `package.json`, etc. and biases decisions toward your actual stack — a Python skill scores lower in a TypeScript project.
+- **First-run setup wizard**: 4 quick questions on first invocation. Re-run anytime with `/chimera-config setup`.
+- **`/chimera-config`** slash command + natural-language toggles ("turn off Reddit search", "stop intercepting clones").
+- **Expanded trigger surface**: chimera now intercepts not just `/plugin install` but also `git clone`, `gh repo clone`, `gh repo fork`, and direct skill-file placement. Smart suppression for clearly unrelated repos (won't bother you when you `git clone` the linux kernel).
+- **Mac/Windows/Linux prerequisites** in this README — install Claude Code from scratch if you haven't yet.
+
+---
+
+## Prerequisites
+
+Chimera is a Claude Code plugin, so you need Claude Code itself. Install via the official path for your OS, then follow the chimera quickstart below.
+
+### macOS
+
+Easiest:
+
+```bash
+brew install --cask claude-code
+```
+
+Or via npm (requires Node.js 18+):
+
+```bash
+brew install node    # if you don't have Node yet
+npm install -g @anthropic-ai/claude-code
+```
+
+Verify: `claude --version`
+
+Official docs: https://docs.anthropic.com/en/docs/claude-code/setup
+
+### Windows
+
+Recommended path: **WSL2 + npm** (gives you a Linux shell where Claude Code's hooks/scripts run reliably).
+
+1. Install WSL2: https://learn.microsoft.com/en-us/windows/wsl/install (open PowerShell as admin: `wsl --install`)
+2. Inside WSL: install Node.js 18+ via your distro's package manager (e.g. `sudo apt install nodejs npm`) or [nvm](https://github.com/nvm-sh/nvm)
+3. `npm install -g @anthropic-ai/claude-code`
+4. Verify: `claude --version`
+
+Native Windows path (no WSL) also works but some plugin hooks may need adjustment:
+
+```powershell
+# install Node.js 18+ from https://nodejs.org/
+npm install -g @anthropic-ai/claude-code
+```
+
+Official docs: https://docs.anthropic.com/en/docs/claude-code/setup
+
+### Linux
+
+```bash
+# Install Node.js 18+ first
+sudo apt install nodejs npm     # Debian/Ubuntu
+# OR
+sudo dnf install nodejs npm     # Fedora
+# OR via nvm: https://github.com/nvm-sh/nvm
+
+npm install -g @anthropic-ai/claude-code
+```
+
+Verify: `claude --version`
+
+Official docs: https://docs.anthropic.com/en/docs/claude-code/setup
+
+### After Claude Code is installed
+
+You'll need to authenticate on first run (`claude` in any terminal — opens a browser). Then proceed to the chimera quickstart below.
+
+---
+
 ## The problem
 
 You see a cool plugin. You install it. You don't realise it ships 228 skills, 18 of which overlap with skills you already have. Your skill list now has duplicates. Your context budget shrinks. The wrong skill keeps firing for the right job. Multiply by every plugin you've added.
@@ -51,11 +125,48 @@ You'll be asked to confirm before any file is written.
 
 | Command | What it does |
 |---|---|
-| `/chimera-audit` | Show your current skill stack with overlap groups. Read-only. |
-| `/chimera-review <plugin>` | Propose REJECT/CHIMERA/INTEGRATE decisions. Read-only. |
+| `/chimera-audit` | Show your current skill stack with overlap groups + your project context. Read-only. |
+| `/chimera-review <plugin>` | Propose REJECT/CHIMERA/INTEGRATE decisions, including community reputation and project fit. Read-only. |
 | `/chimera-install <plugin>` | Run review + ask permission + apply decisions. |
 | `/chimera-merge <skill-a> <skill-b>` | Manually merge two specific skills into a chimera. |
 | `/chimera-reject <skill> <reason>` | Quick-reject a skill with reason logged. |
+| `/chimera-config` | View / change chimera settings. Run `setup` to re-run the first-run wizard. |
+
+## Configuration (v0.2.0)
+
+Chimera has three new layers that each have a toggle.
+
+**External grounding** — community signal about candidate plugins:
+- **GitHub** (default ON) — stars, forks, last-pushed, contributor count, license, archived flag
+- **Reddit** (opt-in) — recent posts in `r/ClaudeAI`, `r/Anthropic`, `r/LocalLLaMA` (configurable subs)
+- **Web search** (opt-in) — general web mentions
+
+**Project context** (default ON, local-only) — scans your current working directory for AI config files (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`) and tech stack manifests (`package.json`, `pyproject.toml`, `go.mod`, etc.) so chimera can favour skills that match your actual project.
+
+**Trigger surface** — what chimera intercepts:
+- `/plugin install` and `/plugin marketplace add` (always on)
+- Skill installs — `cp/mv/ln -s` into `~/.claude/skills/`, "install this skill" (default on)
+- `git clone`, `gh repo clone`, `gh repo fork`, github archive downloads (default on, with smart suppression for clearly unrelated repos)
+
+### How to change settings
+
+```
+/chimera-config                       # show current state in plain English
+/chimera-config setup                 # re-run the first-run wizard
+/chimera-config github=on             # toggle GitHub
+/chimera-config reddit=off            # toggle Reddit
+/chimera-config web=on                # toggle web search
+/chimera-config project_context=off   # disable project scan
+/chimera-config trigger_on_clones=off # don't intercept git clone
+/chimera-config ambiguous_clone_behavior=never  # never ask on unclear clones
+/chimera-config reddit_subs=ClaudeAI,LocalLLaMA # update subreddit list
+```
+
+Or just say it in plain English: "turn off Reddit search", "stop intercepting clones", "let chimera search the web", "what are my chimera settings".
+
+### First-run wizard
+
+The first time you invoke any `/chimera-*` command, chimera asks 4 questions to set up your toggles. Answers are saved to `~/.claude/skills/chimera/config.json`. Re-run anytime with `/chimera-config setup`.
 
 ## How a "chimera" output works
 
@@ -111,9 +222,9 @@ chimera/
 
 Each candidate skill gets three scores:
 
-- **USEFULNESS (1–5)** — does this solve a problem you actually have?
+- **USEFULNESS (1–5)** — does this solve a problem you actually have? *(v0.2.0: now multiplied by FIT — how well the skill matches your detected project stack)*
 - **OVERLAP (0–1)** — semantic similarity with the closest installed skill
-- **ROBUSTNESS (1–5)** — quality of the SKILL.md itself (decision tree, examples, red-flag table, clean frontmatter)
+- **ROBUSTNESS (1–5)** — quality of the SKILL.md itself (decision tree, examples, red-flag table, clean frontmatter). *(v0.2.0: now adjusted ±1 by REPUTATION — high stars + recent activity boost; archived/abandoned penalises)*
 
 ```
 IF usefulness < 2:                                  REJECT

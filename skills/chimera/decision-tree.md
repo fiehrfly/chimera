@@ -19,6 +19,20 @@ Does this solve a recurring problem the user actually has?
 
 Anchor in **observable user behavior**: what's in their session history, what plugins they already chose, what they say they do. When in doubt, ask via AskUserQuestion: "Do you regularly do X?"
 
+#### FIT sub-signal (v0.2.0, fed by project context layer)
+
+If `project_context.enabled = true` in config, run `scripts/fetch-project-context.sh` and multiply the raw USEFULNESS by a FIT factor:
+
+| Detected stack vs. candidate | FIT factor |
+|---|---|
+| Direct match (TypeScript skill in TypeScript project) | 1.0 |
+| Adjacent match (JS skill in TypeScript project) | 0.8 |
+| Cross-stack but useful (a generic "API design" skill in any project) | 1.0 (no penalty for stack-agnostic skills) |
+| Cross-stack and stack-specific (Python skill in pure Rust project) | 0.5 |
+| No match at all (Cisco IOS in a JS project) | 0.2 |
+
+The final usefulness score is `round(raw_usefulness * FIT)`. A skill with raw 4 and FIT 0.5 = effective 2 (REJECT). A skill with raw 3 and FIT 1.0 = effective 3 (above the bar). Stack-agnostic skills are not penalised.
+
 ### OVERLAP (0–1)
 Semantic similarity with the closest installed skill.
 
@@ -44,6 +58,30 @@ Quality of the SKILL.md itself.
 | Has clean, parseable frontmatter (`name`, `description` both present and well-formed) | |
 
 Score = sum of those (capped at 5). A SKILL.md that's 100 lines of prose with no examples and no decision tree is a 1; the kind of skill superpowers ships is a 4 or 5.
+
+#### REPUTATION sub-signal (v0.2.0, fed by external grounding layer)
+
+If any of `external_sources.{github,reddit,web}_enabled` is true, run `scripts/fetch-reputation.sh <owner/repo>` and adjust ROBUSTNESS by ±1:
+
+**+1 boost when ALL of:**
+- GitHub stars ≥ 100 (or ≥ 10× the median across installed plugins, if known)
+- Last push within the past 90 days
+- ≥ 3 contributors
+- Not archived
+- License present (not unspecified)
+- Reddit (if enabled): no clearly negative recent posts; positive sentiment in ≥1 mention
+
+**-1 penalty when ANY of:**
+- Repo is archived
+- Last push > 18 months ago
+- Stars in the single digits AND created > 6 months ago (suggests abandoned proof-of-concept)
+- Reddit (if enabled): multiple posts complaining about correctness/safety
+
+**No adjustment otherwise** — small but recent + actively maintained is treated as neutral; absence of community signal isn't a negative for new plugins.
+
+Final robustness is `clamp(raw_robustness + REPUTATION_delta, 1, 5)`. Always print both raw and adjusted in the audit report so the user can see the boost/penalty.
+
+Note: the REPUTATION sub-signal respects toggles. If GitHub is on but Reddit is off, only GitHub-derived signals contribute. If all external sources are off, REPUTATION_delta = 0 and robustness is just the static SKILL.md analysis.
 
 ## The decision rules (full)
 
