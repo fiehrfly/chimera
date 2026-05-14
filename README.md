@@ -149,7 +149,7 @@ PRs welcome. The skill itself follows the [Superpowers SKILL.md philosophy](http
 
 ## Origins
 
-Built in a single Claude Code session on 2026-05-14, triggered by the user trying to install a 228-skill plugin and the assistant pushing back. The full session transcript including the methodology design + first audit + initial release lives in the audit log under `examples/`.
+Built in a single Claude Code session on 2026-05-14, triggered by the long list of skills and plugins and the assistant pushing back. The full session transcript including the methodology design + first audit + initial release lives in the audit log under `examples/`.
 
 Inspired by:
 - [`skill-optimizer`](https://github.com/anthropics/claude-plugins-official) — 8-dimension scoring framework for installed skills (post-hoc audit, complement to chimera's pre-install gate)
