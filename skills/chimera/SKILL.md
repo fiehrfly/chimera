@@ -169,6 +169,21 @@ STEP 3 — SCORE EACH CANDIDATE SKILL on three axes
      +1 for decision tree, +1 for red-flag table, +1 for ≥2 worked examples,
      +1 for explicit triggers, +1 for clean frontmatter.
 
+STEP 3b — MANIFEST SCHEMA SANITY (any candidate with .claude-plugin/)
+  Validate the candidate's plugin.json against the Claude Code plugin
+  schema before scoring:
+  - REJECT-OR-FIX if plugin.json declares a top-level `agents` field
+    (not in the schema; produces "Validation errors: agents: Invalid input"
+    and silently loads zero skills). Agents under agents/ auto-discover.
+  - WARN if `commands`/`skills` are declared as arrays with >1 entry
+    or as anything other than a string / single-element array.
+  - Diff candidate plugin.json against a known-good reference plugin
+    (e.g. superpowers — any well-formed `.claude-plugin/plugin.json`
+    will do). Surface any unrecognized top-level fields.
+  - After install, verify with `claude plugin details <slug>@<marketplace>`:
+    the reported skill count must equal the count under skills/. If zero
+    or wrong, the manifest is broken even when `claude plugin list` says enabled.
+
 STEP 4 — DECIDE per skill
   IF usefulness < 2: REJECT (reason: "doesn't solve a problem you have")
   ELIF overlap > 0.6 AND robustness < installed: REJECT (reason: "redundant, weaker")
